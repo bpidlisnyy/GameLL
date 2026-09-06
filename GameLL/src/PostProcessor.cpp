@@ -31,6 +31,11 @@ void PostProcessor::SetUp(ShaderManager* i_shaders) {
 }
 
 void PostProcessor::OnResize(const sf::Vector2u& i_size) {
+	if (i_size.x == 0 || i_size.y == 0) { return; }
+	if (m_lit.getSize() != i_size) {
+		// Same rule as the scene: pixel art, so no interpolation.
+		if (m_lit.create(i_size.x, i_size.y)) { m_lit.setSmooth(false); }
+	}
 	const unsigned int w = i_size.x / BLOOM_DIVISOR;
 	const unsigned int h = i_size.y / BLOOM_DIVISOR;
 	if (w == 0 || h == 0) { return; }
@@ -79,24 +84,45 @@ bool PostProcessor::BuildBloom(sf::RenderTexture& i_scene) {
 	return true;
 }
 
+sf::RenderTexture& PostProcessor::ApplyLighting(sf::RenderTexture& i_scene) {
+	if (!m_lightingEnabled) { return i_scene; }
+	if (!m_lightmap || m_lightmap->getSize() != i_scene.getSize()) { return i_scene; }
+	if (m_lit.getSize() != i_scene.getSize()) { return i_scene; }
+
+	m_lit.setView(m_lit.getDefaultView());
+	m_lit.clear(sf::Color::Black);
+	m_lit.draw(sf::Sprite(i_scene.getTexture()));
+	// No shader needed: the light map already carries the ambient level, so a
+	// multiply blend darkens everything the lights did not reach. Window clears
+	// the map to white, so a state that never built one comes out unchanged.
+	m_lit.draw(sf::Sprite(m_lightmap->getTexture()), sf::BlendMultiply);
+	m_lit.display();
+	return m_lit;
+}
+
 void PostProcessor::Apply(sf::RenderTexture& i_scene, sf::RenderTarget& i_target,
 	const sf::View& i_view) {
 	i_scene.display();
 
+	// Lighting first, and without a shader, so the scene is still lit on a
+	// driver that cannot run the rest of the chain.
+	sf::RenderTexture& source = ApplyLighting(i_scene);
+
 	if (!m_enabled || !m_composite) {
-		sf::Sprite full(i_scene.getTexture());
+		sf::Sprite full(source.getTexture());
 		i_target.setView(i_view);
 		i_target.draw(full);
 		return;
 	}
 
-	// Before the target view is set: this renders into its own targets.
-	const bool bloom = BuildBloom(i_scene);
+	// Before the target view is set: this renders into its own targets. Built
+	// from the lit image, so only what the light actually reaches can glow.
+	const bool bloom = BuildBloom(source);
 
-	sf::Sprite full(i_scene.getTexture());
+	sf::Sprite full(source.getTexture());
 	i_target.setView(i_view);
 
-	const sf::Vector2u size = i_scene.getSize();
+	const sf::Vector2u size = source.getSize();
 	m_composite->setUniform("texture", sf::Shader::CurrentTexture);
 	m_composite->setUniform("resolution",
 		sf::Glsl::Vec2(static_cast<float>(size.x), static_cast<float>(size.y)));
@@ -104,15 +130,9 @@ void PostProcessor::Apply(sf::RenderTexture& i_scene, sf::RenderTarget& i_target
 	m_composite->setUniform("vignetteStrength", m_vignetteStrength);
 	m_composite->setUniform("grainStrength", m_grainStrength);
 	// The sampler still needs a valid texture when bloom is off, so point it at
-	// the scene and multiply it out with a zero strength.
-	m_composite->setUniform("bloom", bloom ? m_bloomA.getTexture() : i_scene.getTexture());
+	// the source and multiply it out with a zero strength.
+	m_composite->setUniform("bloom", bloom ? m_bloomA.getTexture() : source.getTexture());
 	m_composite->setUniform("bloomStrength", bloom ? m_bloomStrength : 0.f);
-
-	// Same trick for the light map: a state that never built one leaves the
-	// scene at full brightness rather than pitch black.
-	const bool lit = m_lightmap != nullptr && m_lightmap->getSize().x > 0;
-	m_composite->setUniform("lightmap", lit ? m_lightmap->getTexture() : i_scene.getTexture());
-	m_composite->setUniform("lightingStrength", lit ? m_lightingStrength : 0.f);
 
 	i_target.draw(full, m_composite);
 }
