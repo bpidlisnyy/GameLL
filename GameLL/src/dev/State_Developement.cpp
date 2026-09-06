@@ -13,8 +13,12 @@ void State_Developement::onCreate()
 	m_view = m_stateManager->GetSharedContext()->m_wind->GetUIView();
 	EventManager* evMgr = m_stateManager->GetSharedContext()->m_eventManager;
 	m_stateManager->GetSharedContext()->m_world->AddMap("MAP1", "TestTileset", "Tiles.cfg", "Tilesheet");
+	// Map::LoadMap silently skips every tile whose tileset is not registered for
+	// that map, so a map has to register all of the tilesets its .map file refers
+	// to. Both maps place tiles from TestTileset2.
+	m_stateManager->GetSharedContext()->m_world->AddTileset("MAP1", "TestTileset2", "Tiles.cfg", "Tilesheet2");
 	m_stateManager->GetSharedContext()->m_world->AddTileset("MAP2", "TestTileset2", "Tiles.cfg", "Tilesheet2");
-	m_stateManager->GetSharedContext()->m_world->LoadMap("MAP2");
+	m_stateManager->GetSharedContext()->m_world->LoadMap("MAP1");
 	if (!m_stateManager->GetSharedContext()->m_world->GetCurrentMap()) { return; }
 	//open up the bind file to write the changes 
 	m_state = StateType::Developement;

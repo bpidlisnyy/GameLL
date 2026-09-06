@@ -34,7 +34,11 @@ void State_Game::onCreate() {
 	evMgr->AddCallback(StateType::Game, "Player_StopMovedown", &State_Game::Stop, this);
 	//test integration of map
 	m_stateManager->GetSharedContext()->m_world->AddMap("MAP1", "TestTileset", "Tiles.cfg", "Tilesheet");
+	// Map::LoadMap silently skips every tile whose tileset is not registered for
+	// that map, so a map has to register all of the tilesets its .map file refers
+	// to. Both maps place tiles from TestTileset2.
 	m_stateManager->GetSharedContext()->m_world->AddTileset("MAP1", "TestTileset2", "Tiles.cfg", "Tilesheet2");
+	m_stateManager->GetSharedContext()->m_world->AddTileset("MAP2", "TestTileset2", "Tiles.cfg", "Tilesheet2");
 	m_stateManager->GetSharedContext()->m_world->LoadMap("MAP1");
 	if (!m_stateManager->GetSharedContext()->m_world->GetCurrentMap()) { return; }
 	
