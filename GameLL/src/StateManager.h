@@ -3,6 +3,7 @@
 #include "SystemManager.h"
 #include "EntityManagerNew.h"
 #include "FontManager.h"
+#include "ShaderManager.h"
 #include "dev/ErrorLogManager.h"
 #include "Window.h"
 class World;
@@ -64,7 +65,7 @@ class StateManager;
 struct SharedContext {
 	SharedContext():m_wind(nullptr), m_eventManager(nullptr), m_textbox(nullptr), 
 		m_textureManager(nullptr), m_stateManager(nullptr), m_entityManager(nullptr), 
-		m_systemManager(nullptr),m_fontManager(nullptr), m_guiManager(nullptr),m_soundManager(nullptr), m_audioManager(nullptr),
+		m_systemManager(nullptr),m_fontManager(nullptr), m_shaderManager(nullptr), m_guiManager(nullptr),m_soundManager(nullptr), m_audioManager(nullptr),
 		// States call LogException/createFile through this from their catch blocks.
 		m_errorLogManager(ErrorLogManager::GetInstance()),
 	m_world(nullptr)
@@ -80,6 +81,7 @@ struct SharedContext {
 	EntityManagerNew* m_entityManager;
 	SystemManager* m_systemManager;
 	FontManager* m_fontManager;
+	ShaderManager* m_shaderManager;
 	GUI_Manager* m_guiManager;
 	SoundManager* m_soundManager;
 	AudioManager* m_audioManager;

@@ -24,6 +24,7 @@ private:
 	SystemManager m_systemManager;
 	EntityManagerNew m_entityManager;
 	FontManager m_fontManager;
+	ShaderManager m_shaderManager;
 	GUI_Manager m_guiManager;
 	AudioManager m_audioManager;
 	SoundManager m_soundManager;

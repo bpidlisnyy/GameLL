@@ -18,6 +18,7 @@ Game::Game() :
 	m_context.m_systemManager = &m_systemManager;
 	m_context.m_guiManager = &m_guiManager;
 	m_context.m_fontManager = &m_fontManager;
+	m_context.m_shaderManager = &m_shaderManager;
 	m_context.m_soundManager = &m_soundManager;
 	m_context.m_world = &m_world;
 	//TO DO Erase after developement done
