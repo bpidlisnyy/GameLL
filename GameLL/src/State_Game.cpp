@@ -71,7 +71,17 @@ void State_Game::Draw() {
 	
 }
 
-void State_Game::Activate(){}
+void State_Game::Activate() {
+	// onCreate only runs the first time the state is created. Coming back from
+	// the editor leaves a different map loaded and every entity purged, so the
+	// cached player id no longer refers to anything: reload this state's map and
+	// pick the player up again.
+	SharedContext* context = m_stateManager->GetSharedContext();
+	if (!context || !context->m_world) { return; }
+	context->m_world->LoadMap("MAP1");
+	Map* map = context->m_world->GetCurrentMap();
+	m_player = map ? map->GetPlayerId() : -1;
+}
 void State_Game::Deactivate() {}
 
 void State_Game::MainMenu(EventDetails* i_details) {
@@ -89,6 +99,9 @@ void State_Game::UpdateCamera() {
 	SharedContext* context = m_stateManager->GetSharedContext();
 	C_Position* pos = m_stateManager->GetSharedContext()->m_entityManager->GetComponent<C_Position>
 		(m_player, Component::Position);
+	// A live id is not a live component: the entity can be purged from under
+	// us between frames.
+	if (!pos) { return; }
 	m_view->setCenter(pos->GetPosition());
 	sf::FloatRect viewSpace = context->m_wind->GetGameViewSpace();
 	if (viewSpace.left <= 0) {
