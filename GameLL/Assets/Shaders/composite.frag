@@ -4,15 +4,21 @@
 // "texture" is bound with sf::Shader::CurrentTexture.
 
 uniform sampler2D texture;
+uniform sampler2D bloom;
 uniform vec2 resolution;
 uniform float time;
 uniform float vignetteStrength;
 uniform float grainStrength;
+uniform float bloomStrength;
 
 void main()
 {
     vec2 uv = gl_TexCoord[0].xy;
     vec4 color = texture2D(texture, uv);
+
+    // Bloom is built at half resolution, so sampling it with the same
+    // normalised coordinates upscales it for free.
+    color.rgb += texture2D(bloom, uv).rgb * bloomStrength;
 
     // Darken towards the corners. The aspect correction keeps the falloff
     // circular instead of stretching with the window.

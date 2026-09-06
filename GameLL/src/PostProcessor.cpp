@@ -1,5 +1,15 @@
 #include "PostProcessor.h"
 
+namespace {
+	// Bloom is a blur, so it is built small: a quarter on each axis costs a
+	// sixteenth of the fill rate, and it widens the glow for free because each
+	// texel of the blur covers four screen pixels.
+	const unsigned int BLOOM_DIVISOR = 4;
+	// One five tap pass reaches about three texels. Repeating the separable
+	// pair is much cheaper than a single kernel wide enough to look like glow.
+	const int BLOOM_PASSES = 3;
+}
+
 PostProcessor::PostProcessor() {}
 
 void PostProcessor::SetUp(ShaderManager* i_shaders) {
@@ -9,28 +19,82 @@ void PostProcessor::SetUp(ShaderManager* i_shaders) {
 		std::cerr << "! No shader support, post processing is off\n";
 		return;
 	}
-	if (m_composite) { return; }
-	if (m_shaders->RequireResource("Composite")) {
+	if (!m_composite && m_shaders->RequireResource("Composite")) {
 		m_composite = m_shaders->GetResource("Composite");
+	}
+	if (!m_brightPass && m_shaders->RequireResource("BrightPass")) {
+		m_brightPass = m_shaders->GetResource("BrightPass");
+	}
+	if (!m_blur && m_shaders->RequireResource("Blur")) {
+		m_blur = m_shaders->GetResource("Blur");
 	}
 }
 
 void PostProcessor::OnResize(const sf::Vector2u& i_size) {
-	// Nothing to size yet: the composite pass reads the scene directly and
-	// writes to the window. Later passes keep their own targets here.
-	(void)i_size;
+	const unsigned int w = i_size.x / BLOOM_DIVISOR;
+	const unsigned int h = i_size.y / BLOOM_DIVISOR;
+	if (w == 0 || h == 0) { return; }
+	if (m_bloomA.getSize().x == w && m_bloomA.getSize().y == h) { return; }
+	if (m_bloomA.create(w, h)) { m_bloomA.setSmooth(true); }
+	if (m_bloomB.create(w, h)) { m_bloomB.setSmooth(true); }
+}
+
+bool PostProcessor::BuildBloom(sf::RenderTexture& i_scene) {
+	if (!m_brightPass || !m_blur) { return false; }
+	if (m_bloomA.getSize().x == 0 || m_bloomB.getSize().x == 0) { return false; }
+	if (i_scene.getSize().x == 0 || i_scene.getSize().y == 0) { return false; }
+
+	const sf::Vector2f bloomSize(static_cast<float>(m_bloomA.getSize().x),
+		static_cast<float>(m_bloomA.getSize().y));
+
+	// scene -> bright pass -> A, scaled down on the way in
+	sf::Sprite scene(i_scene.getTexture());
+	scene.setScale(bloomSize.x / static_cast<float>(i_scene.getSize().x),
+		bloomSize.y / static_cast<float>(i_scene.getSize().y));
+	m_brightPass->setUniform("texture", sf::Shader::CurrentTexture);
+	m_brightPass->setUniform("threshold", m_bloomThreshold);
+	m_bloomA.setView(m_bloomA.getDefaultView());
+	m_bloomA.clear(sf::Color::Black);
+	m_bloomA.draw(scene, m_brightPass);
+	m_bloomA.display();
+
+	m_bloomB.setView(m_bloomB.getDefaultView());
+	m_blur->setUniform("texture", sf::Shader::CurrentTexture);
+
+	// Ping pong across and down, leaving the result back in A each time.
+	for (int pass = 0; pass < BLOOM_PASSES; ++pass) {
+		sf::Sprite across(m_bloomA.getTexture());
+		m_blur->setUniform("direction", sf::Glsl::Vec2(1.f / bloomSize.x, 0.f));
+		m_bloomB.clear(sf::Color::Black);
+		m_bloomB.draw(across, m_blur);
+		m_bloomB.display();
+
+		sf::Sprite down(m_bloomB.getTexture());
+		m_blur->setUniform("direction", sf::Glsl::Vec2(0.f, 1.f / bloomSize.y));
+		m_bloomA.clear(sf::Color::Black);
+		m_bloomA.draw(down, m_blur);
+		m_bloomA.display();
+	}
+
+	return true;
 }
 
 void PostProcessor::Apply(sf::RenderTexture& i_scene, sf::RenderTarget& i_target,
 	const sf::View& i_view) {
 	i_scene.display();
-	sf::Sprite full(i_scene.getTexture());
-	i_target.setView(i_view);
 
 	if (!m_enabled || !m_composite) {
+		sf::Sprite full(i_scene.getTexture());
+		i_target.setView(i_view);
 		i_target.draw(full);
 		return;
 	}
+
+	// Before the target view is set: this renders into its own targets.
+	const bool bloom = BuildBloom(i_scene);
+
+	sf::Sprite full(i_scene.getTexture());
+	i_target.setView(i_view);
 
 	const sf::Vector2u size = i_scene.getSize();
 	m_composite->setUniform("texture", sf::Shader::CurrentTexture);
@@ -39,5 +103,9 @@ void PostProcessor::Apply(sf::RenderTexture& i_scene, sf::RenderTarget& i_target
 	m_composite->setUniform("time", m_clock.getElapsedTime().asSeconds());
 	m_composite->setUniform("vignetteStrength", m_vignetteStrength);
 	m_composite->setUniform("grainStrength", m_grainStrength);
+	// The sampler still needs a valid texture when bloom is off, so point it at
+	// the scene and multiply it out with a zero strength.
+	m_composite->setUniform("bloom", bloom ? m_bloomA.getTexture() : i_scene.getTexture());
+	m_composite->setUniform("bloomStrength", bloom ? m_bloomStrength : 0.f);
 	i_target.draw(full, m_composite);
 }
