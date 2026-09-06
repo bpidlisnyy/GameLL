@@ -58,7 +58,16 @@ void Window::Create() {
 void Window::OnResize(const sf::Vector2u& i_size)
 {
 	m_windowSize = i_size;
-	m_sceneTexture.create(i_size.x, i_size.y);
+	// Resize events arrive continuously while the window is dragged and
+	// create() reallocates the GPU target every time, so only do it when
+	// the size actually changed.
+	if (i_size.x > 0 && i_size.y > 0 &&
+		(m_sceneTexture.getSize().x != i_size.x || m_sceneTexture.getSize().y != i_size.y)) {
+		if (m_sceneTexture.create(i_size.x, i_size.y)) {
+			// the art is pixel art: never interpolate when the scene is blitted
+			m_sceneTexture.setSmooth(false);
+		}
+	}
 	m_uiView.reset(sf::FloatRect(0, 0, (float)i_size.x, (float)i_size.y));
 	//logic of all interfaces scaling 
 
@@ -110,10 +119,15 @@ void Window::BeginDraw() {
 void Window::EndDraw() { m_window.display(); }
 void Window::DisplayScene()
 {
+	if (m_sceneTexture.getSize().x == 0 || m_sceneTexture.getSize().y == 0) { return; }
 	m_sceneTexture.display();
 	sf::Sprite full(m_sceneTexture.getTexture());
-	//potentially maybe will a bug related to view
-	m_window.setView(m_window.getDefaultView());
+	// Not getDefaultView(): SFML keeps that at the size the window was
+	// created with, so after a resize the scene was blitted at the wrong
+	// scale and left the rest of the window uncovered. m_uiView is reset to
+	// the live window size on every resize, which is what a full-screen
+	// blit needs.
+	m_window.setView(m_uiView);
 	m_window.draw(full);
 }
 bool Window::IsDone() { return m_isDone; }

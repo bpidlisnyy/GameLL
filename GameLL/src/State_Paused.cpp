@@ -6,10 +6,16 @@ State_Paused::State_Paused(StateManager* i_stateManager):
 void State_Paused::onCreate() {
 	m_state = StateType::Paused;
 	SetTransparent(true);
-	m_font.loadFromFile("D:/Programming/SFML_5/SFML_5/ARIAL.TTF");
-	
+	// The overlay is screen space, so it uses the UI view rather than the
+	// game view that State_Game leaves on the target.
+	m_view = m_stateManager->GetSharedContext()->m_wind->GetUIView();
+	// This font used to be loaded from an absolute path on one developer
+	// machine, so everywhere else m_text ended up with no usable font.
+	FontManager* fonts = m_stateManager->GetSharedContext()->m_fontManager;
 	m_text.setCharacterSize(30);
-	m_text.setFont(m_font);
+	if (fonts && fonts->RequireResource("Main")) {
+		m_text.setFont(*fonts->GetResource("Main"));
+	}
 	m_text.setString(sf::String("PAUSED"));
 	m_text.setStyle(sf::Text::Bold);
 	sf::Vector2u windowSize = m_stateManager->GetSharedContext()->m_wind->GetWindowSize();
@@ -35,12 +41,19 @@ void State_Paused::onCreate() {
 void State_Paused::onDestroy() {
 	EventManager* evMgr = m_stateManager->GetSharedContext()->m_eventManager;
 	evMgr->RemoveCallback(StateType::Paused, "Key_P");
+	FontManager* fonts = m_stateManager->GetSharedContext()->m_fontManager;
+	if (fonts) { fonts->ReleaseResource("Main"); }
 }
 
 void State_Paused::Draw() {
-	sf::RenderWindow* wind = m_stateManager->GetSharedContext()->m_wind->GetRenderWindow();
-	wind->draw(m_text);
-	wind->draw(m_rect);
+	// Draws into the scene target rather than the window: Window::DisplayScene
+	// blits the scene over the window afterwards, so anything drawn straight
+	// to the window here would be painted over.
+	Window* wind = m_stateManager->GetSharedContext()->m_wind;
+	sf::RenderTexture* scene = wind->GetSceneTexture();
+	scene->setView(scene->getDefaultView());
+	scene->draw(m_rect);
+	scene->draw(m_text);
 }
 
 void State_Paused::Unpause(EventDetails* i_details) {

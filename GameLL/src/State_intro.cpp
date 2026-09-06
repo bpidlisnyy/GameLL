@@ -40,10 +40,12 @@ void State_intro::Update(const sf::Time& i_time) {
 }
 
 void State_intro::Draw() {
-	sf::RenderWindow* window = m_stateManager->GetSharedContext()->m_wind->GetRenderWindow();
-	window->draw(m_introSprite);
+	// See State_Paused::Draw: the scene target is what reaches the window.
+	sf::RenderTexture* scene = m_stateManager->GetSharedContext()->m_wind->GetSceneTexture();
+	scene->setView(scene->getDefaultView());
+	scene->draw(m_introSprite);
 	if (m_timePassed > 5) {
-		window->draw(m_text);
+		scene->draw(m_text);
 	}
 }
 void State_intro::Continue(EventDetails* i_details) {

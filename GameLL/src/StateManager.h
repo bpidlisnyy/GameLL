@@ -48,7 +48,7 @@ public:
 
 protected:
 	StateType m_state;
-	sf::View* m_view;
+	sf::View* m_view = nullptr;
 	StateManager* m_stateManager;
 	std::vector<std::string> m_dynamicCallbacks;
 	bool m_transparent;
