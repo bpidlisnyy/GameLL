@@ -66,6 +66,7 @@ void Window::OnResize(const sf::Vector2u& i_size)
 		if (m_sceneTexture.create(i_size.x, i_size.y)) {
 			// the art is pixel art: never interpolate when the scene is blitted
 			m_sceneTexture.setSmooth(false);
+			m_postProcessor.OnResize(i_size);
 		}
 	}
 	m_uiView.reset(sf::FloatRect(0, 0, (float)i_size.x, (float)i_size.y));
@@ -120,15 +121,12 @@ void Window::EndDraw() { m_window.display(); }
 void Window::DisplayScene()
 {
 	if (m_sceneTexture.getSize().x == 0 || m_sceneTexture.getSize().y == 0) { return; }
-	m_sceneTexture.display();
-	sf::Sprite full(m_sceneTexture.getTexture());
 	// Not getDefaultView(): SFML keeps that at the size the window was
-	// created with, so after a resize the scene was blitted at the wrong
-	// scale and left the rest of the window uncovered. m_uiView is reset to
-	// the live window size on every resize, which is what a full-screen
-	// blit needs.
-	m_window.setView(m_uiView);
-	m_window.draw(full);
+	// created with, so after a resize the scene would land at the wrong
+	// scale and leave the rest of the window uncovered. m_uiView is reset
+	// to the live window size on every resize, which is what a full screen
+	// pass needs.
+	m_postProcessor.Apply(m_sceneTexture, m_window, m_uiView);
 }
 bool Window::IsDone() { return m_isDone; }
 bool Window::IsFullScreen() { return m_isFullScreen; }
@@ -173,6 +171,9 @@ void Window::SetGameViewSize(const sf::Vector2f& i_size)
 void Window::SetSharedContext(SharedContext* i_context)
 {
 	m_context= i_context;
+	// First point where the shader manager is reachable from here, and the
+	// window already has a GL context by now, which loading a shader needs.
+	if (m_context) { m_postProcessor.SetUp(m_context->m_shaderManager); }
 }
 
 SharedContext* Window::GetSharedContext() {
