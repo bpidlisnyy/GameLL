@@ -38,6 +38,7 @@ public:
 	sf::View* GetGameView()  { return &m_gameView; }
 	sf::RenderTexture* GetSceneTexture() { return &m_sceneTexture; }	
 	PostProcessor* GetPostProcessor() { return &m_postProcessor; }
+	sf::RenderTexture* GetLightmapTexture() { return &m_lightmapTexture; }
 	sf::FloatRect GetSceneViewSpace();
 private:
 	void Setup(const std::string& i_title, const sf::Vector2u& i_size);
@@ -58,6 +59,8 @@ private:
 	sf::View m_gameView;
 	//Scenes 
 	sf::RenderTexture m_sceneTexture;
+	// Multiplied over the scene by the composite pass.
+	sf::RenderTexture m_lightmapTexture;
 	PostProcessor m_postProcessor;
 };
 

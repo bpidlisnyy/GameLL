@@ -107,5 +107,12 @@ void PostProcessor::Apply(sf::RenderTexture& i_scene, sf::RenderTarget& i_target
 	// the scene and multiply it out with a zero strength.
 	m_composite->setUniform("bloom", bloom ? m_bloomA.getTexture() : i_scene.getTexture());
 	m_composite->setUniform("bloomStrength", bloom ? m_bloomStrength : 0.f);
+
+	// Same trick for the light map: a state that never built one leaves the
+	// scene at full brightness rather than pitch black.
+	const bool lit = m_lightmap != nullptr && m_lightmap->getSize().x > 0;
+	m_composite->setUniform("lightmap", lit ? m_lightmap->getTexture() : i_scene.getTexture());
+	m_composite->setUniform("lightingStrength", lit ? m_lightingStrength : 0.f);
+
 	i_target.draw(full, m_composite);
 }

@@ -29,6 +29,10 @@ public:
 	bool HasComposite() const { return m_composite != nullptr; }
 	bool HasBloom() const { return m_brightPass != nullptr && m_blur != nullptr; }
 
+	// Set every frame by Window. Null means the scene is left unlit.
+	void SetLightmap(sf::RenderTexture* i_lightmap) { m_lightmap = i_lightmap; }
+
+	void SetLightingStrength(float i_v) { m_lightingStrength = i_v; }
 	void SetVignetteStrength(float i_v) { m_vignetteStrength = i_v; }
 	void SetGrainStrength(float i_v) { m_grainStrength = i_v; }
 	void SetBloomStrength(float i_v) { m_bloomStrength = i_v; }
@@ -46,9 +50,13 @@ private:
 	sf::Shader* m_brightPass = nullptr;
 	sf::Shader* m_blur = nullptr;
 
-	// Half resolution ping pong pair for the blur.
+	// Quarter resolution ping pong pair for the blur.
 	sf::RenderTexture m_bloomA;
 	sf::RenderTexture m_bloomB;
+
+	// Not owned; Window builds it and hands it over each frame.
+	sf::RenderTexture* m_lightmap = nullptr;
+	float m_lightingStrength = 1.f;
 
 	sf::Clock m_clock;
 	bool m_enabled = true;

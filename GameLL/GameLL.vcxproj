@@ -138,6 +138,7 @@
     <ClCompile Include="src\S_Base.cpp" />
     <ClCompile Include="src\S_Collision.cpp" />
     <ClCompile Include="src\S_Control.cpp" />
+    <ClCompile Include="src\S_Lighting.cpp" />
     <ClCompile Include="src\S_Movement.cpp" />
     <ClCompile Include="src\PostProcessor.cpp" />
     <ClCompile Include="src\S_Renderer.cpp" />
@@ -209,7 +210,9 @@
     <ClInclude Include="src\S_Control.h" />
     <ClInclude Include="src\S_Movement.h" />
     <ClInclude Include="src\S_Renderer.h" />
+    <ClInclude Include="src\C_LightSource.h" />
     <ClInclude Include="src\PostProcessor.h" />
+    <ClInclude Include="src\S_Lighting.h" />
     <ClInclude Include="src\ShaderManager.h" />
     <ClInclude Include="src\S_SheetAnimation.h" />
     <ClInclude Include="src\S_Sound.h" />

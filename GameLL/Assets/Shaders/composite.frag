@@ -5,19 +5,28 @@
 
 uniform sampler2D texture;
 uniform sampler2D bloom;
+uniform sampler2D lightmap;
 uniform vec2 resolution;
 uniform float time;
 uniform float vignetteStrength;
 uniform float grainStrength;
 uniform float bloomStrength;
+uniform float lightingStrength;
 
 void main()
 {
     vec2 uv = gl_TexCoord[0].xy;
     vec4 color = texture2D(texture, uv);
 
-    // Bloom is built at half resolution, so sampling it with the same
-    // normalised coordinates upscales it for free.
+    // The light map already carries the ambient level, so multiplying by it
+    // darkens everything the lights do not reach.
+    vec3 light = texture2D(lightmap, uv).rgb;
+    color.rgb *= mix(vec3(1.0), light, clamp(lightingStrength, 0.0, 1.0));
+
+    // Added after lighting, not before: bloom comes from things that emit, so
+    // it should not be dimmed by the darkness around them. It is built at a
+    // quarter resolution, and sampling with the same normalised coordinates
+    // upscales it for free.
     color.rgb += texture2D(bloom, uv).rgb * bloomStrength;
 
     // Darken towards the corners. The aspect correction keeps the falloff

@@ -66,6 +66,10 @@ void Window::OnResize(const sf::Vector2u& i_size)
 		if (m_sceneTexture.create(i_size.x, i_size.y)) {
 			// the art is pixel art: never interpolate when the scene is blitted
 			m_sceneTexture.setSmooth(false);
+			// The light map is smoothed: it is a soft gradient, not art.
+			if (m_lightmapTexture.create(i_size.x, i_size.y)) {
+				m_lightmapTexture.setSmooth(true);
+			}
 			m_postProcessor.OnResize(i_size);
 		}
 	}
@@ -116,6 +120,9 @@ void Window::ToggleFullScreen(EventDetails* i_details) {
 void Window::BeginDraw() { 
 	m_window.clear(sf::Color::Black);
 	m_sceneTexture.clear(sf::Color::Black);
+	// White, not the ambient colour: a state that never builds a light map
+	// leaves the scene at full brightness instead of pitch black.
+	m_lightmapTexture.clear(sf::Color::White);
 }
 void Window::EndDraw() { m_window.display(); }
 void Window::DisplayScene()
@@ -126,6 +133,7 @@ void Window::DisplayScene()
 	// scale and leave the rest of the window uncovered. m_uiView is reset
 	// to the live window size on every resize, which is what a full screen
 	// pass needs.
+	m_postProcessor.SetLightmap(&m_lightmapTexture);
 	m_postProcessor.Apply(m_sceneTexture, m_window, m_uiView);
 }
 bool Window::IsDone() { return m_isDone; }
