@@ -26,10 +26,14 @@ public:
 
     void ApplyLighting();
 
+    // Camera shake and a red flash when the player is hurt.
+    void PlayerHitFeedback(int i_damage);
+
 private:
     void HandleDamage(const int &i_damage, const EntityId &i_target);
 
     void HandleHeal(const int &i_hp, const EntityId &i_target);
+    void SetDead(const int& i_receiver);
 
     EntityId m_player = InvalidEntityId;
 };

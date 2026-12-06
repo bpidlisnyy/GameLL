@@ -369,3 +369,15 @@ FodyWeavers.xsd
 /cmake-build-debug
 /cmake-build-debug-ninja
 /cmake-build-debug-visual-studio    
+# CMake build folders
+build/
+build-*/
+cmake-build-*/
+
+# CMake preset build folders (GameLL/CMakePresets.json)
+build-release/
+build-debug/
+build-tests/
+# Map backups written when a map is saved
+*.map.saving
+*.map.bak
